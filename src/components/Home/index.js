@@ -1,8 +1,8 @@
 import {useState, useEffect, useContext} from 'react'
+import Loader from 'react-loader-spinner'
 
 import Header from '../Header'
 import DishItem from '../DishItem'
-
 import CartContext from '../../context/CartContext'
 
 import './index.css'
@@ -12,7 +12,7 @@ const Home = () => {
   const [response, setResponse] = useState([])
   const [activeCategoryId, setActiveCategoryId] = useState('')
 
-  const {cartList, setRestaurantName} = useContext(CartContext)
+  const {setRestaurantName} = useContext(CartContext)
 
   const getUpdatedData = tableMenuList =>
     tableMenuList.map(eachMenu => ({
@@ -34,7 +34,8 @@ const Home = () => {
     }))
 
   const fetchRestaurantApi = async () => {
-    const api = 'https://apis2.ccbp.in/restaurant-app/restaurant-menu-list-details'
+    const api =
+      'https://apis2.ccbp.in/restaurant-app/restaurant-menu-list-details'
     const apiResponse = await fetch(api)
     const data = await apiResponse.json()
     const updatedData = getUpdatedData(data[0].table_menu_list)
@@ -49,32 +50,16 @@ const Home = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const onUpdateActiveCategoryIdx = menuCategoryId =>
-    setActiveCategoryId(menuCategoryId)
-
-  const addItemToCart = () => {}
-
-  const removeItemFromCart = () => {}
-
   const renderTabMenuList = () =>
     response.map(eachCategory => {
-      const onClickHandler = () =>
-        onUpdateActiveCategoryIdx(eachCategory.menuCategoryId)
-
+      const isSelected = eachCategory.menuCategoryId === activeCategoryId
       return (
         <li
-          className={`each-tab-item ${
-            eachCategory.menuCategoryId === activeCategoryId
-              ? 'active-tab-item'
-              : ''
-          }`}
+          className={`each-tab-item ${isSelected ? 'active-tab-item' : ''}`}
           key={eachCategory.menuCategoryId}
-          onClick={onClickHandler}
+          onClick={() => setActiveCategoryId(eachCategory.menuCategoryId)}
         >
-          <button
-            type="button"
-            className="mt-0 mb-0 ms-2 me-2 tab-category-button"
-          >
+          <button type="button" className="tab-category-button">
             {eachCategory.menuCategory}
           </button>
         </li>
@@ -82,19 +67,14 @@ const Home = () => {
     })
 
   const renderDishes = () => {
-    const {categoryDishes} = response.find(
+    const activeCategory = response.find(
       eachCategory => eachCategory.menuCategoryId === activeCategoryId,
     )
 
     return (
-      <ul className="m-0 d-flex flex-column dishes-list-container">
-        {categoryDishes.map(eachDish => (
-          <DishItem
-            key={eachDish.dishId}
-            dishDetails={eachDish}
-            addItemToCart={addItemToCart}
-            removeItemFromCart={removeItemFromCart}
-          />
+      <ul className="dishes-list-container">
+        {activeCategory.categoryDishes.map(eachDish => (
+          <DishItem key={eachDish.dishId} dishDetails={eachDish} />
         ))}
       </ul>
     )
@@ -102,17 +82,21 @@ const Home = () => {
 
   const renderSpinner = () => (
     <div className="spinner-container">
-      <div className="spinner-border" role="status" />
+      <Loader type="ThreeDots" color="#0b69ff" height="50" width="50" />
     </div>
   )
 
-  return isLoading ? (
-    renderSpinner()
-  ) : (
+  return (
     <div className="home-background">
-      <Header cartItems={cartList} />
-      <ul className="m-0 ps-0 d-flex tab-container">{renderTabMenuList()}</ul>
-      {renderDishes()}
+      <Header />
+      {isLoading ? (
+        renderSpinner()
+      ) : (
+        <>
+          <ul className="tab-container">{renderTabMenuList()}</ul>
+          {renderDishes()}
+        </>
+      )}
     </div>
   )
 }
